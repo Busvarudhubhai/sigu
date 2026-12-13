@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Live Bus Map — CPTC Taramani{% endblock %}
+
+{% block head_extra %}
+<!-- Leaflet CSS -->
+<link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+/>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0">
+    <div class="row g-0 map-layout">
+        <!-- Map Column -->
+        <div class="col-lg-8 col-xl-9 position-relative">
+            <div id="map"></div>
+        </div>
+
+        <!-- Side / Bottom Info Panel -->
+        <div class="col-lg-4 col-xl-3 sidebar-panel p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h5 class="mb-0 fw-bold">Live Buses</h5>
+                <span class="badge bg-success-subtle text-success border border-success-subtle d-flex align-items-center gap-1">
+                    <span class="live-pulse"></span> Live (2s)
+                </span>
+            </div>
+            <p class="text-muted small mb-3">
+                Central Polytechnic College (CPTC), Taramani
+            </p>
+
+            <!-- Route Filter Dropdown -->
+            <div class="mb-3">
+                <label for="routeFilter" class="form-label small fw-semibold mb-1">
+                    Filter by Route
+                </label>
+                <select id="routeFilter" class="form-select form-select-sm">
+                    <option value="all">All Routes</option>
+                </select>
+            </div>
+
+            <!-- Active Buses List -->
+            <div id="busList" class="d-flex flex-column gap-2">
+                <div class="text-center text-muted py-4 small">
+                    Loading live bus positions...
+                </div>
+            </div>
+
+            <hr class="my-3" />
+
+            <!-- Route Legend -->
+            <div>
+                <div class="small fw-semibold mb-2">Route Legend</div>
+                <div id="routeLegend" class="d-flex flex-column gap-1 small text-muted"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    const CPTC_CENTER = {
+        lat: {{ cptc.lat }},
+        lng: {{ cptc.lng }},
+        gate_lat: {{ cptc.gate_lat }},
+        gate_lng: {{ cptc.gate_lng }},
+        name: "{{ cptc.name }}"
+    };
+</script>
+<script src="{{ url_for('static', filename='js/map.js') }}"></script>
+{% endblock %}

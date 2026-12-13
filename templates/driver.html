@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Driver Simulator — CPTC Bus Tracker{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                <div>
+                    <h3 class="fw-bold mb-0">Driver / Demo Simulator</h3>
+                    <p class="text-muted small mb-0">
+                        Control a bus in real time to demonstrate live tracking on the Student Map.
+                    </p>
+                </div>
+                <a href="{{ url_for('index') }}" target="_blank" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-box-arrow-up-right me-1"></i>Open Student Map
+                </a>
+            </div>
+
+            <!-- Select Bus Card -->
+            <div class="card shadow-sm mb-3">
+                <div class="card-body">
+                    <label for="busSelect" class="form-label fw-semibold">Select Bus to Simulate</label>
+                    <select id="busSelect" class="form-select">
+                        <option value="">Loading buses...</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Controls Card -->
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-white fw-semibold d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-geo-alt me-1 text-primary"></i>Movement Controls</span>
+                    <span id="simBadge" class="badge bg-secondary">Manual Mode</span>
+                </div>
+                <div class="card-body">
+                    <!-- Auto Simulation -->
+                    <div class="d-flex flex-wrap gap-2 mb-4">
+                        <button id="toggleSimBtn" class="btn btn-success">
+                            <i class="bi bi-play-fill me-1"></i>Start Auto-Simulation
+                        </button>
+                        <button id="prevStopBtn" class="btn btn-outline-secondary">
+                            <i class="bi bi-skip-backward-fill me-1"></i>Prev Stop
+                        </button>
+                        <button id="nextStopBtn" class="btn btn-primary">
+                            <i class="bi bi-skip-forward-fill me-1"></i>Next Stop
+                        </button>
+                    </div>
+
+                    <!-- Route Progress Slider -->
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between small fw-semibold mb-1">
+                            <span>Route Progress</span>
+                            <span id="progressLabel">Stop 1 of 1</span>
+                        </div>
+                        <input
+                            type="range"
+                            class="form-range"
+                            id="routeSlider"
+                            min="0"
+                            max="100"
+                            step="1"
+                            value="0"
+                        />
+                        <div id="stopsPreview" class="d-flex justify-content-between flex-wrap gap-1 mt-1 small text-muted"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Status & Crowd Toggles -->
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-white fw-semibold">
+                    <i class="bi bi-sliders me-1 text-primary"></i>Bus Status &amp; Crowd Level
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold d-block">Trip Status</label>
+                            <div class="btn-group w-100" role="group">
+                                <button type="button" id="btnOnTime" class="btn btn-outline-success">
+                                    <i class="bi bi-check-circle me-1"></i>On Time
+                                </button>
+                                <button type="button" id="btnDelayed" class="btn btn-outline-danger">
+                                    <i class="bi bi-exclamation-triangle me-1"></i>Traffic Delay
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold d-block">Crowd Level</label>
+                            <div class="btn-group w-100" role="group">
+                                <button type="button" id="btnSeats" class="btn btn-outline-info">
+                                    <i class="bi bi-person-check me-1"></i>Seats Available
+                                </button>
+                                <button type="button" id="btnFull" class="btn btn-outline-warning">
+                                    <i class="bi bi-people-fill me-1"></i>Full
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Readout -->
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h6 class="fw-bold mb-2">Live Telemetry Readout</h6>
+                    <div class="row g-2 small">
+                        <div class="col-sm-6">
+                            <span class="text-muted">Route:</span>
+                            <strong id="infoRoute">-</strong>
+                        </div>
+                        <div class="col-sm-6">
+                            <span class="text-muted">Direction:</span>
+                            <strong id="infoDirection">-</strong>
+                        </div>
+                        <div class="col-sm-6">
+                            <span class="text-muted">Next Stop:</span>
+                            <strong id="infoNextStop">-</strong>
+                        </div>
+                        <div class="col-sm-6">
+                            <span class="text-muted">Coordinates:</span>
+                            <code id="infoCoords">-</code>
+                        </div>
+                        <div class="col-sm-6">
+                            <span class="text-muted">Last Updated:</span>
+                            <strong id="infoUpdated">-</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/driver.js') }}"></script>
+{% endblock %}

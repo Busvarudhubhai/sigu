@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% block title %}Admin Panel — CPTC Bus Tracker{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h3 class="fw-bold mb-0">Admin Panel</h3>
+            <p class="text-muted small mb-0">
+                View SQLite buses &amp; stops, add a new bus, or reset positions for a fresh demo.
+            </p>
+        </div>
+        <button id="resetAllBtn" class="btn btn-warning fw-semibold">
+            <i class="bi bi-arrow-counterclockwise me-1"></i>Reset All Buses to CPTC
+        </button>
+    </div>
+
+    <div id="adminAlert" class="alert d-none" role="alert"></div>
+
+    <div class="row g-4">
+        <!-- Add New Bus Form -->
+        <div class="col-lg-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white fw-semibold">
+                    <i class="bi bi-plus-circle me-1 text-primary"></i>Add New Bus
+                </div>
+                <div class="card-body">
+                    <form id="addBusForm">
+                        <div class="mb-3">
+                            <label for="busName" class="form-label small fw-semibold">Bus Name</label>
+                            <input
+                                type="text"
+                                class="form-control"
+                                id="busName"
+                                placeholder="e.g., CPTC Bus 4"
+                                required
+                            />
+                        </div>
+                        <div class="mb-3">
+                            <label for="busRoute" class="form-label small fw-semibold">Assign Route</label>
+                            <select class="form-select" id="busRoute" required>
+                                {% for route in routes %}
+                                <option value="{{ route.id }}">{{ route.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="busStatus" class="form-label small fw-semibold">Initial Status</label>
+                            <select class="form-select" id="busStatus">
+                                <option value="On Time">On Time</option>
+                                <option value="Traffic Delay">Traffic Delay</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="busCrowd" class="form-label small fw-semibold">Crowd Level</label>
+                            <select class="form-select" id="busCrowd">
+                                <option value="Seats Available">Seats Available</option>
+                                <option value="Full">Full</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-plus-lg me-1"></i>Add Bus
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Buses Table -->
+        <div class="col-lg-8">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white fw-semibold">
+                    <i class="bi bi-bus-front me-1 text-primary"></i>Buses in Database ({{ buses|length }})
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover table-sm align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>ID</th>
+                                <th>Bus Name</th>
+                                <th>Route</th>
+                                <th>Coordinates</th>
+                                <th>Status</th>
+                                <th>Crowd</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for bus in buses %}
+                            <tr>
+                                <td>{{ bus.id }}</td>
+                                <td class="fw-semibold">{{ bus.name }}</td>
+                                <td>
+                                    <span class="route-dot me-1" style="background-color: {{ bus.route_color }};"></span>
+                                    <span class="small">{{ bus.route_name }}</span>
+                                </td>
+                                <td class="small"><code>{{ "%.4f"|format(bus.current_lat) }}, {{ "%.4f"|format(bus.current_lng) }}</code></td>
+                                <td>
+                                    <span class="badge {% if bus.status == 'On Time' %}bg-success{% else %}bg-danger{% endif %}">
+                                        {{ bus.status }}
+                                    </span>
+                                </td>
+                                <td class="small">{{ bus.crowd_level }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Stops Table -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-white fw-semibold">
+                    <i class="bi bi-signpost-2 me-1 text-primary"></i>Route Stops in Database ({{ stops|length }})
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover table-sm align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Route</th>
+                                <th>Order</th>
+                                <th>Stop Name</th>
+                                <th>Lat / Lng</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for stop in stops %}
+                            <tr>
+                                <td class="small">
+                                    <span class="route-dot me-1" style="background-color: {{ stop.route_color }};"></span>
+                                    {{ stop.route_name }}
+                                </td>
+                                <td>{{ stop.stop_order + 1 }}</td>
+                                <td class="fw-semibold small">{{ stop.name }}</td>
+                                <td class="small"><code>{{ stop.lat }}, {{ stop.lng }}</code></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const alertBox = document.getElementById("adminAlert");
+
+    function showAlert(message, type = "success") {
+        alertBox.textContent = message;
+        alertBox.className = `alert alert-${type}`;
+        setTimeout(() => location.reload(), 800);
+    }
+
+    document.getElementById("addBusForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const payload = {
+            name: document.getElementById("busName").value.trim(),
+            route_id: Number(document.getElementById("busRoute").value),
+            status: document.getElementById("busStatus").value,
+            crowd_level: document.getElementById("busCrowd").value
+        };
+
+        const res = await fetch("/api/buses", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+
+        if (res.ok) {
+            showAlert("Bus added successfully! Refreshing...");
+        } else {
+            const err = await res.json();
+            showAlert(err.error || "Failed to add bus", "danger");
+        }
+    });
+
+    document.getElementById("resetAllBtn").addEventListener("click", async () => {
+        const res = await fetch("/api/admin/reset", { method: "POST" });
+        if (res.ok) {
+            showAlert("All bus positions reset to starting stops! Refreshing...");
+        } else {
+            showAlert("Failed to reset bus positions", "danger");
+        }
+    });
+</script>
+{% endblock %}
