@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Students — CPTC Live Bus Tracker{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h4 class="fw-bold mb-0"><i class="bi bi-people-fill me-2"></i>Registered Students
+            <span class="badge bg-secondary ms-1">{{ students|length }}</span></h4>
+        <form method="GET" class="d-flex gap-2">
+            <input class="form-control form-control-sm" name="q" value="{{ q }}" placeholder="Search name, roll no, dept" />
+            <button class="btn btn-primary btn-sm" type="submit">Search</button>
+        </form>
+    </div>
+    <div class="card shadow-sm border-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr><th>Name</th><th>Roll No.</th><th>Department</th><th>Year</th><th>Phone</th><th>Route</th><th>Username</th><th>Joined</th></tr>
+                </thead>
+                <tbody>
+                {% for s in students %}
+                    <tr>
+                        <td class="fw-semibold">{{ s['display_name'] }}</td>
+                        <td>{{ s['roll_number'] }}</td>
+                        <td>{{ s['department'] }}</td>
+                        <td>{{ s['year'] }}</td>
+                        <td><a href="tel:{{ s['phone'] }}" class="text-decoration-none">{{ s['phone'] }}</a></td>
+                        <td>{% if s['route_name'] %}<span class="badge" style="background:{{ s['route_color'] }}">{{ s['route_name'].split(':')[0] }}</span>{% else %}<span class="text-muted">—</span>{% endif %}</td>
+                        <td>{{ s['username'] }}</td>
+                        <td class="small text-muted">{{ s['created_at'][:10] }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="8" class="text-center text-muted py-4">No students found.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
