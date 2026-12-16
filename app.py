@@ -1,5 +1,6 @@
 import math
 import os
+import re
 import sqlite3
 from datetime import datetime
 from functools import wraps
@@ -99,6 +100,23 @@ def init_db():
             password_hash TEXT NOT NULL,
             role TEXT NOT NULL,
             display_name TEXT NOT NULL
+        )
+        """
+    )
+
+    cursor.execute(
+        """
+        CREATE TABLE IF NOT EXISTS students (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL UNIQUE,
+            roll_number TEXT NOT NULL UNIQUE,
+            department TEXT NOT NULL,
+            year TEXT NOT NULL,
+            phone TEXT NOT NULL,
+            route_id INTEGER,
+            created_at TEXT NOT NULL,
+            FOREIGN KEY (user_id) REFERENCES users (id),
+            FOREIGN KEY (route_id) REFERENCES routes (id)
         )
         """
     )
@@ -323,6 +341,62 @@ def login():
     return render_template("login.html", selected_role=role_hint)
 
 
+@app.route("/signup", methods=["GET", "POST"])
+def signup():
+    """Self-service account creation for students."""
+    if session.get("user_id"):
+        return redirect(url_for_role(session.get("role")))
+
+    conn = get_db_connection()
+    routes = conn.execute("SELECT id, name FROM routes ORDER BY id").fetchall()
+
+    if request.method == "POST":
+        f = {k: (request.form.get(k) or "").strip() for k in
+             ("full_name", "username", "roll_number", "department", "year", "phone", "route_id")}
+        password = request.form.get("password") or ""
+        confirm = request.form.get("confirm_password") or ""
+
+        error = None
+        if not all(f[k] for k in ("full_name", "username", "roll_number", "department", "year", "phone")):
+            error = "Please fill in all required fields."
+        elif len(password) < 6:
+            error = "Password must be at least 6 characters."
+        elif password != confirm:
+            error = "Passwords do not match."
+        elif not re.fullmatch(r"[0-9+\- ]{7,15}", f["phone"]):
+            error = "Enter a valid phone number."
+        elif conn.execute("SELECT 1 FROM users WHERE username = ?", (f["username"],)).fetchone():
+            error = "That username is already taken."
+        elif conn.execute("SELECT 1 FROM students WHERE roll_number = ?", (f["roll_number"],)).fetchone():
+            error = "An account with that roll number already exists."
+
+        if error:
+            conn.close()
+            flash(error, "danger")
+            return render_template("signup.html", routes=routes, form=f)
+
+        route_id = int(f["route_id"]) if f["route_id"].isdigit() else None
+        cur = conn.execute(
+            "INSERT INTO users (username, password_hash, role, display_name) VALUES (?, ?, 'student', ?)",
+            (f["username"], generate_password_hash(password), f["full_name"]),
+        )
+        conn.execute(
+            """
+            INSERT INTO students (user_id, roll_number, department, year, phone, route_id, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (cur.lastrowid, f["roll_number"], f["department"], f["year"], f["phone"],
+             route_id, datetime.now().strftime("%Y-%m-%d %H:%M:%S")),
+        )
+        conn.commit()
+        conn.close()
+        flash("Account created. Please sign in.", "success")
+        return redirect(url_for("login", role="student"))
+
+    conn.close()
+    return render_template("signup.html", routes=routes, form={})
+
+
 @app.route("/logout")
 def logout():
     """Clear the user session and return to login."""
@@ -347,6 +421,30 @@ def index():
 def driver():
     """Driver / Demo Simulator Page."""
     return render_template("driver.html")
+
+
+@app.route("/students")
+@login_required(["driver", "admin"])
+def students():
+    """Student details, visible to drivers and admins."""
+    q = (request.args.get("q") or "").strip()
+    sql = """
+        SELECT students.*, users.username, users.display_name,
+               routes.name AS route_name, routes.color AS route_color
+        FROM students
+        JOIN users ON students.user_id = users.id
+        LEFT JOIN routes ON students.route_id = routes.id
+    """
+    params = []
+    if q:
+        sql += """ WHERE users.display_name LIKE ? OR students.roll_number LIKE ?
+                   OR students.department LIKE ? OR users.username LIKE ?"""
+        params = [f"%{q}%"] * 4
+    sql += " ORDER BY users.display_name"
+    conn = get_db_connection()
+    rows = conn.execute(sql, params).fetchall()
+    conn.close()
+    return render_template("students.html", students=rows, q=q)
 
 
 @app.route("/admin")

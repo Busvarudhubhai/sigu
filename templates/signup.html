@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Student Sign Up — CPTC Live Bus Tracker{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    <h4 class="fw-bold mb-1">Create student account</h4>
+                    <p class="text-muted small">Use your college details so drivers and transport admin can identify you.</p>
+                    <form method="POST" action="{{ url_for('signup') }}" class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold" for="full_name">Full name</label>
+                            <input class="form-control" id="full_name" name="full_name" value="{{ form.get('full_name','') }}" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold" for="roll_number">Roll / register number</label>
+                            <input class="form-control" id="roll_number" name="roll_number" value="{{ form.get('roll_number','') }}" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold" for="phone">Phone</label>
+                            <input class="form-control" id="phone" name="phone" type="tel" value="{{ form.get('phone','') }}" required />
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label small fw-semibold" for="department">Department</label>
+                            <input class="form-control" id="department" name="department" placeholder="e.g. Computer Engineering" value="{{ form.get('department','') }}" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold" for="year">Year</label>
+                            <select class="form-select" id="year" name="year" required>
+                                {% for y in ['1st Year','2nd Year','3rd Year'] %}
+                                <option {% if form.get('year')==y %}selected{% endif %}>{{ y }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold" for="route_id">Bus route (optional)</label>
+                            <select class="form-select" id="route_id" name="route_id">
+                                <option value="">Not sure / none</option>
+                                {% for r in routes %}
+                                <option value="{{ r['id'] }}" {% if form.get('route_id')|string==r['id']|string %}selected{% endif %}>{{ r['name'] }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold" for="username">Username</label>
+                            <input class="form-control" id="username" name="username" value="{{ form.get('username','') }}" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold" for="password">Password</label>
+                            <input class="form-control" id="password" name="password" type="password" minlength="6" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold" for="confirm_password">Confirm password</label>
+                            <input class="form-control" id="confirm_password" name="confirm_password" type="password" minlength="6" required />
+                        </div>
+                        <div class="col-12">
+                            <button class="btn btn-primary w-100 fw-semibold" type="submit">
+                                <i class="bi bi-person-plus me-1"></i>Create Account
+                            </button>
+                        </div>
+                    </form>
+                    <div class="text-center small mt-3">
+                        Already have an account? <a href="{{ url_for('login', role='student') }}">Sign in</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
