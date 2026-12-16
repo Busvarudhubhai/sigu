@@ -213,11 +213,6 @@ def seed_data():
     conn = get_db_connection()
     cursor = conn.cursor()
 
-    existing_routes = cursor.execute("SELECT COUNT(*) FROM routes").fetchone()[0]
-    if existing_routes > 0:
-        conn.close()
-        return
-
     routes_seed = [
         {
             "name": "Route 1: North OMR & Adyar Loop",
@@ -260,11 +255,71 @@ def seed_data():
                 ("CPTC Main Gate / W.P.T.", 13.0012, 80.2465),
             ],
         },
+        {
+            "name": "Route 4: Guindy & Anna University Loop",
+            "color": "#9333ea",  # Purple
+            "description": "Closed loop from CPTC via Kotturpuram, Anna University & Guindy Railway Station",
+            "bus_name": "CPTC Bus 4",
+            "stops": [
+                ("CPTC Main Gate / W.P.T.", 13.0012, 80.2465),
+                ("Kotturpuram", 13.0215, 80.2410),
+                ("Anna University", 13.0107, 80.2355),
+                ("Guindy Railway Station", 13.0067, 80.2206),
+                ("Adyar Gate Junction", 13.0095, 80.2420),
+                ("CPTC Main Gate / W.P.T.", 13.0012, 80.2465),
+            ],
+        },
+        {
+            "name": "Route 5: Adyar & Besant Nagar Loop",
+            "color": "#dc2626",  # Red
+            "description": "Closed loop from CPTC via Adyar Signal, Besant Nagar & Tiruvanmiyur MRTS",
+            "bus_name": "CPTC Bus 5",
+            "stops": [
+                ("CPTC Main Gate / W.P.T.", 13.0012, 80.2465),
+                ("Adyar Signal", 13.0067, 80.2574),
+                ("Besant Nagar", 13.0002, 80.2668),
+                ("Elliot's Beach", 13.0006, 80.2720),
+                ("Tiruvanmiyur MRTS", 12.9894, 80.2514),
+                ("CPTC Main Gate / W.P.T.", 13.0012, 80.2465),
+            ],
+        },
+        {
+            "name": "Route 6: Velachery & Madipakkam Loop",
+            "color": "#0891b2",  # Cyan
+            "description": "Closed loop from CPTC via Velachery MRTS, Phoenix Mall & Madipakkam",
+            "bus_name": "CPTC Bus 6",
+            "stops": [
+                ("CPTC Main Gate / W.P.T.", 13.0012, 80.2465),
+                ("Velachery MRTS", 12.9815, 80.2180),
+                ("Phoenix Marketcity", 12.9918, 80.2180),
+                ("Madipakkam", 12.9626, 80.1986),
+                ("Taramani Bus Terminus", 12.9785, 80.2435),
+                ("CPTC Main Gate / W.P.T.", 13.0012, 80.2465),
+            ],
+        },
+        {
+            "name": "Route 7: Perungudi & Sholinganallur OMR Loop",
+            "color": "#ca8a04",  # Gold
+            "description": "Closed loop from CPTC via Perungudi, Thoraipakkam & Sholinganallur on OMR",
+            "bus_name": "CPTC Bus 7",
+            "stops": [
+                ("CPTC Main Gate / W.P.T.", 13.0012, 80.2465),
+                ("Perungudi", 12.9654, 80.2461),
+                ("Thoraipakkam", 12.9396, 80.2354),
+                ("Sholinganallur", 12.9010, 80.2279),
+                ("Tidel Park", 12.9895, 80.2494),
+                ("CPTC Main Gate / W.P.T.", 13.0012, 80.2465),
+            ],
+        },
     ]
 
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
     for route in routes_seed:
+        if cursor.execute(
+            "SELECT 1 FROM routes WHERE name = ?", (route["name"],)
+        ).fetchone():
+            continue
         cursor.execute(
             "INSERT INTO routes (name, color, description) VALUES (?, ?, ?)",
             (route["name"], route["color"], route["description"]),
