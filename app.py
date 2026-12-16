@@ -1,17 +1,19 @@
 import math
 import os
 import re
-import sqlite3
 from datetime import datetime
 from functools import wraps
+import psycopg
+from psycopg.rows import dict_row
 from flask import Flask, flash, jsonify, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", "cptc-bus-tracker-demo-secret-key")
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.path.join(BASE_DIR, "bus_tracker.db")
+DATABASE_URL = os.environ.get("DATABASE_URL")
+if not DATABASE_URL:
+    raise RuntimeError("DATABASE_URL is not set. Point it at a PostgreSQL database.")
 
 # Central Polytechnic College (CPTC), Taramani, Chennai
 CPTC_CENTER = {
@@ -23,11 +25,67 @@ CPTC_CENTER = {
 }
 
 
+class Row(dict):
+    """Dict row that also supports positional access, e.g. row[0]."""
+
+    def __getitem__(self, key):
+        if isinstance(key, int):
+            return list(self.values())[key]
+        return super().__getitem__(key)
+
+
+class Cursor:
+    def __init__(self, cur):
+        self._cur = cur
+        self.lastrowid = None
+
+    def execute(self, sql, params=()):
+        sql = sql.replace("?", "%s")
+        is_insert = sql.lstrip().upper().startswith("INSERT")
+        if is_insert and "RETURNING" not in sql.upper():
+            sql += " RETURNING id"
+        self._cur.execute(sql, params)
+        if is_insert:
+            row = self._cur.fetchone()
+            self.lastrowid = row["id"] if row else None
+        return self
+
+    def fetchone(self):
+        return self._cur.fetchone()
+
+    def fetchall(self):
+        return self._cur.fetchall()
+
+
+class Connection:
+    """Small wrapper giving a PostgreSQL connection the sqlite3-style API used below."""
+
+    def __init__(self, conn):
+        self._conn = conn
+
+    def cursor(self):
+        return Cursor(self._conn.cursor())
+
+    def execute(self, sql, params=()):
+        return self.cursor().execute(sql, params)
+
+    def commit(self):
+        self._conn.commit()
+
+    def close(self):
+        self._conn.close()
+
+
 def get_db_connection():
-    """Create a SQLite database connection with dictionary-like row access."""
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    return conn
+    """Open a PostgreSQL connection with dictionary-like row access."""
+    return Connection(
+        psycopg.connect(
+            DATABASE_URL,
+            row_factory=lambda cur: (
+                lambda values: Row(zip([c.name for c in cur.description], values))
+            ),
+        )
+    )
 
 
 def haversine_km(lat1, lng1, lat2, lng2):
@@ -53,7 +111,7 @@ def init_db():
     cursor.execute(
         """
         CREATE TABLE IF NOT EXISTS routes (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            id SERIAL PRIMARY KEY,
             name TEXT NOT NULL,
             color TEXT NOT NULL,
             description TEXT DEFAULT ''
@@ -64,12 +122,12 @@ def init_db():
     cursor.execute(
         """
         CREATE TABLE IF NOT EXISTS stops (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            id SERIAL PRIMARY KEY,
             route_id INTEGER NOT NULL,
             stop_order INTEGER NOT NULL,
             name TEXT NOT NULL,
-            lat REAL NOT NULL,
-            lng REAL NOT NULL,
+            lat DOUBLE PRECISION NOT NULL,
+            lng DOUBLE PRECISION NOT NULL,
             FOREIGN KEY (route_id) REFERENCES routes (id)
         )
         """
@@ -78,11 +136,11 @@ def init_db():
     cursor.execute(
         """
         CREATE TABLE IF NOT EXISTS buses (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            id SERIAL PRIMARY KEY,
             name TEXT NOT NULL,
             route_id INTEGER NOT NULL,
-            current_lat REAL NOT NULL,
-            current_lng REAL NOT NULL,
+            current_lat DOUBLE PRECISION NOT NULL,
+            current_lng DOUBLE PRECISION NOT NULL,
             next_stop_index INTEGER NOT NULL DEFAULT 1,
             status TEXT NOT NULL DEFAULT 'On Time',
             crowd_level TEXT NOT NULL DEFAULT 'Seats Available',
@@ -95,7 +153,7 @@ def init_db():
     cursor.execute(
         """
         CREATE TABLE IF NOT EXISTS users (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            id SERIAL PRIMARY KEY,
             username TEXT NOT NULL UNIQUE,
             password_hash TEXT NOT NULL,
             role TEXT NOT NULL,
@@ -107,7 +165,7 @@ def init_db():
     cursor.execute(
         """
         CREATE TABLE IF NOT EXISTS students (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            id SERIAL PRIMARY KEY,
             user_id INTEGER NOT NULL UNIQUE,
             roll_number TEXT NOT NULL UNIQUE,
             department TEXT NOT NULL,
@@ -247,7 +305,7 @@ def seed_data():
     cursor.execute(
         """
         CREATE TABLE IF NOT EXISTS users (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            id SERIAL PRIMARY KEY,
             username TEXT NOT NULL UNIQUE,
             password_hash TEXT NOT NULL,
             role TEXT NOT NULL,
@@ -437,8 +495,8 @@ def students():
     """
     params = []
     if q:
-        sql += """ WHERE users.display_name LIKE ? OR students.roll_number LIKE ?
-                   OR students.department LIKE ? OR users.username LIKE ?"""
+        sql += """ WHERE users.display_name ILIKE ? OR students.roll_number ILIKE ?
+                   OR students.department ILIKE ? OR users.username ILIKE ?"""
         params = [f"%{q}%"] * 4
     sql += " ORDER BY users.display_name"
     conn = get_db_connection()
